@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geospatial Decision-Support System for Railway Maintenance Infrastructure · Togo</title>
+<style>
+:root{
+  --bg:#f3f5f9;--card:#ffffff;--ink:#17202a;--mute:#5b6675;--line:#e3e8ef;--soft:#f6f8fb;
+  --acc:#1f5fbf;--acc-bg:#e8f0fd;--ok:#0f9d6e;--warn:#e08a1e;--bad:#d6336c;--aband:#7b8794;--autre:#8e5bd0;--nr:#b8c0cc;
+  --map:#eef3f8;--grid:#d9e1ea;--shadow:0 1px 2px rgba(16,24,40,.06),0 6px 18px rgba(16,24,40,.06);
+  --w0:#1f5fbf;--w1:#e08a1e;--w2:#8e5bd0;--w3:#0f9d6e;--w4:#d6336c;--w5:#0891b2;--w6:#a16207;--w7:#4d7c0f;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0d131a;--card:#151f2a;--ink:#e8eef5;--mute:#9aa7b6;--line:#25323f;--soft:#1a2633;
+  --acc:#6aa5ff;--acc-bg:#1b2c45;--ok:#34d399;--warn:#f0a43a;--bad:#ff6b9a;--aband:#98a4b3;--autre:#b794f6;--nr:#566273;
+  --map:#0f1923;--grid:#22313f;--shadow:none;
+  --w0:#6aa5ff;--w1:#f0a43a;--w2:#b794f6;--w3:#34d399;--w4:#ff6b9a;--w5:#22d3ee;--w6:#facc15;--w7:#a3e635;}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+header.top{background:linear-gradient(120deg,#0b2b5c,#1f5fbf 60%,#2b86c5);color:#fff;padding:18px 28px 0}
+header.top h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.1px}
+header.top .fr{opacity:.92;font-size:13.5px;margin:3px 0 2px}
+header.top p{margin:2px 0 14px;opacity:.85;font-size:13px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{background:transparent;border:0;color:#dbe7fb;padding:10px 18px;font:600 13.5px inherit;cursor:pointer;border-radius:10px 10px 0 0;transition:.15s}
+.tabs button:hover{background:rgba(255,255,255,.12)}
+.tabs button.on{background:var(--bg);color:var(--ink)}
+main{max-width:1500px;margin:0 auto;padding:18px 28px 40px}
+.tab{display:none}.tab.on{display:block}
+.alert{display:flex;gap:12px;align-items:flex-start;background:#fff4e5;border:1px solid #f2c27a;color:#6b3d00;border-radius:12px;padding:12px 16px;margin-bottom:16px}
+@media (prefers-color-scheme:dark){.alert{background:#33260f;border-color:#7a5518;color:#ffd9a0}}
+.alert b{font-weight:700}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 2px;font-size:15px}
+.card .sub{color:var(--mute);font-size:12.5px;margin:0 0 10px}
+.kpi .v{font-size:30px;font-weight:750;line-height:1.1;margin-top:4px}
+.kpi .l{color:var(--mute);font-size:12.5px}
+.kpi .d{font-size:12px;margin-top:2px;color:var(--mute)}
+.kpi.bad .v{color:var(--bad)}.kpi.ok .v{color:var(--ok)}.kpi.acc .v{color:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+svg text.tick{fill:var(--mute);font-size:10.5px}svg text.val{fill:var(--ink);font-size:10.5px;font-weight:600}
+svg line.grid{stroke:var(--grid);stroke-width:1}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600;background:var(--soft);position:sticky;top:0;white-space:nowrap}
+th.s{cursor:pointer}th.s:hover{color:var(--acc)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:var(--soft)}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.pill.s-service{background:var(--ok)}.pill.s-aband{background:var(--aband)}.pill.s-ferme{background:var(--warn)}.pill.s-autre{background:var(--autre)}.pill.s-nr{background:var(--nr)}
+.bar{height:8px;border-radius:5px;background:var(--line);overflow:hidden;min-width:60px}.bar>b{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#f2b84b,#d6336c)}
+.tag{display:inline-block;background:var(--acc-bg);color:var(--acc);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:8px 14px;font:600 13px inherit;cursor:pointer}
+.btn.ghost{background:var(--acc-bg);color:var(--acc)}
+.btn:hover{filter:brightness(1.08)}
+input[type=search],select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 11px;font:inherit}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.mapwrap{display:grid;grid-template-columns:290px minmax(300px,1fr) 380px;gap:16px;align-items:start}
+@media (max-width:1250px){.mapwrap{grid-template-columns:270px 1fr}.mapwrap>.res{grid-column:1/-1}}
+@media (max-width:820px){.mapwrap{grid-template-columns:1fr}}
+.ctl label{display:block;font-weight:600;font-size:12.5px;margin:12px 0 4px}
+.ctl .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ctl .val{font-weight:700;color:var(--acc)}
+.ctl .chk{display:flex;gap:8px;align-items:center;font-weight:500;margin:5px 0;cursor:pointer}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;background:var(--card);color:var(--ink);border:0;padding:8px 6px;font:600 12.5px inherit;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--acc);color:#fff}
+.mapcard{padding:8px;position:relative}
+#map{width:100%;height:max(540px,calc(100vh - 250px));display:block;background:var(--map);border-radius:10px;cursor:grab;touch-action:none}
+#map:active{cursor:grabbing}
+.zoom{position:absolute;right:18px;top:18px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 17px inherit;cursor:pointer;box-shadow:var(--shadow)}
+#scale{position:absolute;left:20px;bottom:18px;font-size:11.5px;color:var(--mute)}
+#scale i{display:block;height:6px;border:2px solid var(--mute);border-top:0;margin-bottom:2px}
+#tip{position:fixed;pointer-events:none;z-index:50;background:#0f1923;color:#fff;border-radius:9px;padding:8px 11px;font-size:12.5px;line-height:1.45;max-width:260px;box-shadow:0 6px 20px rgba(0,0,0,.3);display:none}
+.mini{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0 4px}
+.mini div{background:var(--soft);border-radius:10px;padding:8px 10px}
+.mini b{display:block;font-size:19px}.mini span{font-size:11.5px;color:var(--mute)}
+.site{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:7px 0;display:flex;gap:10px;align-items:flex-start}
+.site .rk{flex:none;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:700;display:grid;place-items:center;font-size:13px}
+.site small{color:var(--mute);display:block}
+.zone{border-left:4px solid var(--bad);background:var(--soft);padding:6px 10px;border-radius:0 8px 8px 0;margin:6px 0;font-size:12.5px}
+.scroll{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.note{font-size:12.5px;color:var(--mute)}
+ul.clean{margin:6px 0 0;padding-left:18px}ul.clean li{margin:3px 0}
+.h3{font-weight:700;margin:16px 0 6px;font-size:14px}
+code{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:12.5px}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Geospatial Decision-Support System for Railway Maintenance Infrastructure</h1>
+  <div class="fr"><b>Exact p-Median Location–Allocation of Train Maintenance Workshops</b> · Système intelligent d'aide à la décision pour la maintenance ferroviaire</div>
+  <p id="subtitle"></p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="synthese" class="on">Synthèse</button>
+    <button data-tab="carte">Carte &amp; ateliers</button>
+    <button data-tab="gares">Gares</button>
+    <button data-tab="methode">Données &amp; méthode</button>
+  </nav>
+</header>
+<main>
+  <div id="alerte"></div>
+
+  <!-- ═════════ SYNTHÈSE ═════════ -->
+  <section id="tab-synthese" class="tab on">
+    <div class="grid kpis" id="kpis"></div>
+    <div class="grid two" style="margin-top:16px">
+      <div class="card"><h2>Statut des gares par région</h2><p class="sub">Nombre de gares recensées selon leur état d'activité</p><div id="ch-region"></div></div>
+      <div class="card"><h2>Année de mise en service</h2><p class="sub">Un réseau ancien : toutes les gares datent de 1905 à 1993</p><div id="ch-annee"></div></div>
+    </div>
+    <div class="grid two" style="margin-top:16px">
+      <div class="card"><h2>Combien d'ateliers faut-il ?</h2><p class="sub" id="sub-couv"></p><div id="ch-couv"></div></div>
+      <div class="card"><h2>Distance moyenne à l'atelier le plus proche</h2><p class="sub">Pondérée par la demande de maintenance — kilomètres</p><div id="ch-dist"></div></div>
+    </div>
+    <div class="grid two" style="margin-top:16px">
+      <div class="card"><h2>Plans d'implantation recommandés</h2><p class="sub">Ordre de mise en service : chaque site est celui qui réduit le plus la distance restante</p><div id="reco"></div></div>
+      <div class="card"><h2>Constats clés</h2><div id="constats"></div></div>
+    </div>
+  </section>
+
+  <!-- ═════════ CARTE ═════════ -->
+  <section id="tab-carte" class="tab">
+    <div class="mapwrap">
+      <div class="card ctl">
+        <h2>Paramètres</h2>
+        <label>Scénario</label>
+        <div class="seg" id="seg-scen"><button data-v="A">A · En service</button><button data-v="B" class="on">B · Réseau complet</button></div>
+        <p class="note" id="scen-note" style="margin:6px 0 0"></p>
+        <label>Mode</label>
+        <div class="seg" id="seg-mode"><button data-v="opt" class="on">Plan optimal</button><button data-v="man">Simulation</button></div>
+        <div id="k-box">
+          <label><span class="row"><span>Nombre d'ateliers</span><span class="val" id="k-val"></span></span></label>
+          <input type="range" id="k" min="1" max="8" step="1" value="5">
+        </div>
+        <div id="man-box" style="display:none">
+          <p class="note" style="margin:10px 0 6px">Cliquez sur une gare pour y placer ou retirer un atelier.</p>
+          <button class="btn ghost" id="load-opt" style="width:100%">Partir du plan optimal</button>
+          <button class="btn ghost" id="clear-man" style="width:100%;margin-top:6px">Tout effacer</button>
+        </div>
+        <label><span class="row"><span>Rayon d'intervention</span><span class="val" id="r-val"></span></span></label>
+        <input type="range" id="r" min="10" max="100" step="5" value="40">
+        <label>Affichage</label>
+        <label class="chk"><input type="checkbox" id="o-ray" checked> Rayons d'intervention</label>
+        <label class="chk"><input type="checkbox" id="o-aff" checked> Affectations gare → atelier</label>
+        <label class="chk"><input type="checkbox" id="o-zon" checked> Zones sous-couvertes</label>
+        <label class="chk"><input type="checkbox" id="o-lab"> Noms des gares</label>
+        <label class="chk"><input type="checkbox" id="o-mst"> Liaisons indicatives</label>
+        <label>Statuts affichés</label>
+        <div id="f-stat"></div>
+        <div class="legend" style="margin-top:14px" id="legend"></div>
+      </div>
+
+      <div class="card mapcard">
+        <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="zoom"><button id="zin" title="Zoom avant">+</button><button id="zout" title="Zoom arrière">−</button><button id="zres" title="Recentrer">⟲</button></div>
+        <div id="scale"></div>
+      </div>
+
+      <div class="card res" id="res"></div>
+    </div>
+  </section>
+
+  <!-- ═════════ GARES ═════════ -->
+  <section id="tab-gares" class="tab">
+    <div class="card">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0;flex:1;min-width:220px">Inventaire des gares et indice de priorité</h2>
+        <input type="search" id="q" placeholder="Rechercher…" style="min-width:200px">
+        <select id="f-st"><option value="">Tous les statuts</option></select>
+        <button class="btn" id="csv">Exporter en CSV</button>
+      </div>
+      <p class="note" id="tbl-note"></p>
+      <div class="scroll" style="max-height:70vh"><table id="tbl"></table></div>
+    </div>
+  </section>
+
+  <!-- ═════════ MÉTHODE ═════════ -->
+  <section id="tab-methode" class="tab">
+    <div id="methode"></div>
+  </section>
+</main>
+<div id="tip"></div>
+
+<script>
+const DATA = __DATA__;
+</script>
+<script>
+(function(){
+"use strict";
+const G = DATA.gares, N = G.length, M = DATA.meta, AT = DATA.ateliers, KMAX = M.k_max;
+const STAT = {
+  "En service":{cls:"s-service",col:"var(--ok)"},
+  "Abandonné":{cls:"s-aband",col:"var(--aband)"},
+  "Fermé":{cls:"s-ferme",col:"var(--warn)"},
+  "Autre / indéterminé":{cls:"s-autre",col:"var(--autre)"},
+  "Non renseigné":{cls:"s-nr",col:"var(--nr)"}
+};
+const WCOL = ["var(--w0)","var(--w1)","var(--w2)","var(--w3)","var(--w4)","var(--w5)","var(--w6)","var(--w7)"];
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const fmt = (x,d=1) => (x==null||!isFinite(x)) ? "—" : x.toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = (x,d=0) => x==null ? "—" : (100*x).toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d})+" %";
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pill = s => `<span class="pill ${STAT[s].cls}">${esc(s)}</span>`;
+
+/* ───────── distances ───────── */
+function hav(a,b,c,d){const r=6371.0088,p=Math.PI/180,x=(c-a)*p,y=(d-b)*p;
+  const h=Math.sin(x/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin(y/2)**2;return 2*r*Math.asin(Math.sqrt(h));}
+const DM = G.map(a=>G.map(b=>hav(a.lat,a.lon,b.lat,b.lon)));
+const DE = G.map(a=>AT.map(t=>hav(a.lat,a.lon,t.lat,t.lon)));
+
+/* ───────── état ───────── */
+const S = {tab:"synthese",scen:"B",mode:"opt",k:M.k_reco.B,R:M.rayon,man:new Set(),sel:null,
+  show:{ray:true,aff:true,zon:true,lab:false,mst:false},stat:new Set(M.statuts),
+  sortKey:"prio",sortDir:-1,q:"",fst:""};
+
+const wOf = scen => G.map(g=>g["w"+scen]);
+function currentSites(){return S.mode==="opt" ? DATA.solutions[S.scen][S.k] : [...S.man];}
+
+/* évalue un plan : ateliers existants + sites proposés */
+function evalPlan(sites,scen,R){
+  const w=wOf(scen), fac=[];
+  AT.forEach((t,i)=>fac.push({type:"E",name:t.nom,idx:i,lat:t.lat,lon:t.lon}));
+  sites.forEach(j=>fac.push({type:"N",name:G[j].nom,idx:j,lat:G[j].lat,lon:G[j].lon}));
+  const near=G.map((g,i)=>{let b=-1,d=Infinity;
+    fac.forEach((f,k)=>{const dd=f.type==="N"?DM[i][f.idx]:DE[i][f.idx];if(dd<d){d=dd;b=k;}});
+    return {k:b,d};});
+  let sw=0,sd=0,mx=0,cov=0,fin=true,far=[];
+  G.forEach((g,i)=>{if(w[i]>0){sw+=w[i];
+    if(!isFinite(near[i].d)){fin=false;}else{sd+=w[i]*near[i].d;mx=Math.max(mx,near[i].d);}
+    if(near[i].d<=R)cov+=w[i];else far.push(i);}});
+  const stats=fac.map((f,k)=>{const m=near.map((n,i)=>n.k===k&&w[i]>0?i:-1).filter(i=>i>=0);
+    const ds=m.map(i=>near[i].d);
+    return {n:m.length,mean:m.length?ds.reduce((a,b)=>a+b,0)/m.length:null,max:m.length?Math.max(...ds):null,
+      srv:m.filter(i=>G[i].statut==="En service").length,
+      w:m.reduce((a,i)=>a+w[i],0)};});
+  return {fac,near,w,mean:fin&&sw>0?sd/sw:null,max:fin?mx:null,cov:sw>0?cov/sw:0,far,stats,
+    zones:clusters(far,near,w)};
+}
+function clusters(far,near,w){
+  const par=far.map((_,i)=>i),find=x=>par[x]===x?x:(par[x]=find(par[x]));
+  for(let a=0;a<far.length;a++)for(let b=a+1;b<far.length;b++)
+    if(DM[far[a]][far[b]]<=M.seuil_zone){par[find(a)]=find(b);}
+  const gr={};far.forEach((g,i)=>{(gr[find(i)]=gr[find(i)]||[]).push(g);});
+  return Object.values(gr).map(m=>{
+    const pc={};m.forEach(i=>{pc[G[i].prefecture]=(pc[G[i].prefecture]||0)+1;});
+    const pref=Object.entries(pc).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);
+    const ds=m.map(i=>near[i].d).filter(isFinite);
+    return {m,pref,n:m.length,dmax:ds.length===m.length?Math.max(...ds):null,dmin:ds.length===m.length?Math.min(...ds):null};
+  }).sort((a,b)=>b.n-a.n);
+}
+
+/* ───────── composants graphiques ───────── */
+const niceMax = v => {v*=1.08;const p=Math.pow(10,Math.floor(Math.log10(v))),f=v/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p;};
+const legend = items => `<div class="legend">${items.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>`;
+function colStack(el,cats,series){
+  const w=520,h=250,ml=34,mb=28,mt=12,mr=8,iw=w-ml-mr,ih=h-mt-mb,bw=iw/cats.length*0.58;
+  const tot=cats.map((_,i)=>series.reduce((s,x)=>s+x.values[i],0)),nm=niceMax(Math.max(...tot,1));
+  let o="";
+  for(let t=0;t<=4;t++){const v=nm*t/4,y=mt+ih-ih*v/nm;o+=`<line class="grid" x1="${ml}" x2="${w-mr}" y1="${y}" y2="${y}"/><text class="tick" x="${ml-6}" y="${y+3}" text-anchor="end">${Math.round(v)}</text>`;}
+  cats.forEach((c,i)=>{const x=ml+iw*(i+.5)/cats.length-bw/2;let y=mt+ih;
+    series.forEach(s=>{const hh=ih*s.values[i]/nm;if(hh>0){y-=hh;o+=`<rect x="${x}" y="${y}" width="${bw}" height="${hh}" style="fill:${s.color}" rx="2"><title>${c} · ${esc(s.name)} : ${s.values[i]}</title></rect>`;}});
+    o+=`<text class="tick" x="${x+bw/2}" y="${h-mb+16}" text-anchor="middle">${c}</text>`;
+    if(tot[i]>0)o+=`<text class="val" x="${x+bw/2}" y="${mt+ih-ih*tot[i]/nm-4}" text-anchor="middle">${tot[i]}</text>`;});
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto">${o}</svg>`+legend(series);
+}
+function rowStack(el,cats,series){
+  const w=520,rh=40,mt=6,ml=88,mr=36,h=mt+rh*cats.length+6,iw=w-ml-mr;
+  const tot=cats.map((_,i)=>series.reduce((s,x)=>s+x.values[i],0)),mx=Math.max(...tot,1);
+  let o="";
+  cats.forEach((c,i)=>{const y=mt+i*rh;let x=ml;
+    o+=`<text class="tick" x="${ml-8}" y="${y+rh/2+1}" text-anchor="end" style="font-size:12px;fill:var(--ink)">${esc(c)}</text>`;
+    series.forEach(s=>{const ww=iw*s.values[i]/mx;if(ww>0){o+=`<rect x="${x}" y="${y+7}" width="${ww}" height="${rh-16}" style="fill:${s.color}" rx="3"><title>${esc(c)} · ${esc(s.name)} : ${s.values[i]}</title></rect>`;
+      if(ww>18)o+=`<text x="${x+ww/2}" y="${y+rh/2+3}" text-anchor="middle" style="fill:#fff;font-size:11px;font-weight:700">${s.values[i]}</text>`;x+=ww;}});
+    o+=`<text class="val" x="${x+6}" y="${y+rh/2+3}">${tot[i]}</text>`;});
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto">${o}</svg>`+legend(series);
+}
+function barsH(el,rows,suffix=""){
+  const w=360,rh=26,ml=92,mr=60,h=rh*rows.length+4,iw=w-ml-mr,mx=Math.max(...rows.map(r=>r.v),1e-9);
+  let o="";
+  rows.forEach((r,i)=>{const y=2+i*rh,ww=iw*r.v/mx;
+    o+=`<text class="tick" x="${ml-8}" y="${y+rh/2+2}" text-anchor="end" style="fill:var(--ink)">${esc(r.l)}</text>
+    <rect x="${ml}" y="${y+4}" width="${Math.max(ww,1)}" height="${rh-9}" rx="3" style="fill:${r.c}"/>
+    <text class="val" x="${ml+ww+6}" y="${y+rh/2+2}">${r.v}${suffix}</text>`;});
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto">${o}</svg>`;
+}
+function lineChart(el,xs,series,{fmtY=v=>v,yMin=0,yMax=null,marks=[]}={}){
+  const w=520,h=260,ml=44,mr=14,mt=14,mb=34,iw=w-ml-mr,ih=h-mt-mb;
+  const all=series.flatMap(s=>s.values.filter(v=>v!=null));
+  const hi=yMax!=null?yMax:niceMax(Math.max(...all,1e-9)),lo=yMin;
+  const X=i=>ml+iw*i/(xs.length-1),Y=v=>mt+ih-ih*(v-lo)/(hi-lo);
+  let o="";
+  for(let t=0;t<=4;t++){const v=lo+(hi-lo)*t/4,y=Y(v);o+=`<line class="grid" x1="${ml}" x2="${w-mr}" y1="${y}" y2="${y}"/><text class="tick" x="${ml-6}" y="${y+3}" text-anchor="end">${fmtY(v)}</text>`;}
+  xs.forEach((x,i)=>{o+=`<text class="tick" x="${X(i)}" y="${h-mb+16}" text-anchor="middle">${x}</text>`;});
+  o+=`<text class="tick" x="${ml+iw/2}" y="${h-4}" text-anchor="middle">nombre d'ateliers</text>`;
+  series.forEach(s=>{const pts=s.values.map((v,i)=>v==null?null:[X(i),Y(v)]);
+    const d=pts.map((p,i)=>p?(i&&pts[i-1]?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1):"").join(" ");
+    o+=`<path d="${d}" fill="none" style="stroke:${s.color}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    pts.forEach((p,i)=>{if(p)o+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.4" style="fill:${s.color}"><title>${esc(s.name)} · ${xs[i]} atelier(s) : ${fmtY(s.values[i])}</title></circle>`;});});
+  marks.forEach(m=>{const p=series[m.s].values[m.i];if(p!=null)o+=`<circle cx="${X(m.i)}" cy="${Y(p)}" r="8" fill="none" style="stroke:${series[m.s].color}" stroke-width="2"/>`;});
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto">${o}</svg>`+legend(series)+(marks.length?`<div class="note" style="margin-top:4px">○ = nombre d'ateliers recommandé</div>`:"");
+}
+
+/* ───────── SYNTHÈSE ───────── */
+const nServ=G.filter(g=>g.statut==="En service").length;
+const nArret=N-nServ;
+const ages=G.map(g=>g.age).sort((a,b)=>a-b),medAge=ages[Math.floor(N/2)];
+const prefs=new Set(G.map(g=>g.prefecture));
+const regs=[...new Set(G.map(g=>g.region))];
+
+function renderSynthese(){
+  $("#subtitle").textContent=`Réseau ferroviaire du Togo · ${N} gares analysées · données du ${M.date_donnees} · ${AT.length?AT.length+" atelier(s) recensé(s)":"aucun atelier recensé dans les données"}`;
+  $("#alerte").innerHTML="";
+  const kp=[
+    {l:"Gares recensées",v:N,d:`${regs.length} régions · ${prefs.size} préfectures`,c:"acc"},
+    {l:"En service",v:nServ,d:pct(nServ/N)+" du réseau",c:"ok"},
+    {l:"À l'arrêt",v:nArret,d:pct(nArret/N)+" (abandonnées, fermées, autres)",c:"bad"},
+    {l:"Ateliers recensés",v:AT.length,d:AT.length?"":"donnée manquante",c:AT.length?"acc":"bad"},
+    {l:"Âge médian des gares",v:medAge+" ans",d:`mises en service ${Math.min(...G.map(g=>g.annee))}–${Math.max(...G.map(g=>g.annee))}`,c:"acc"},
+    {l:"Ateliers recommandés",v:`${M.k_reco.A} à ${M.k_reco.B}`,d:`scénarios A à B · rayon ${S.R} km`,c:"ok"}
+  ];
+  $("#kpis").innerHTML=kp.map(k=>`<div class="card kpi ${k.c}"><div class="l">${k.l}</div><div class="v">${k.v}</div><div class="d">${k.d}</div></div>`).join("");
+
+  const order=M.statuts.filter(s=>G.some(g=>g.statut===s));
+  rowStack($("#ch-region"),regs,order.map(s=>({name:s,color:STAT[s].col,values:regs.map(r=>G.filter(g=>g.region===r&&g.statut===s).length)})));
+  const yrs=[...new Set(G.map(g=>g.annee))].sort((a,b)=>a-b);
+  colStack($("#ch-annee"),yrs,order.map(s=>({name:s,color:STAT[s].col,values:yrs.map(y=>G.filter(g=>g.annee===y&&g.statut===s).length)})));
+  renderCurves();
+  renderReco();
+  renderConstats();
+}
+function renderCurves(){
+  const ks=[...Array(KMAX)].map((_,i)=>i+1);
+  const ev=(sc,k)=>evalPlan(DATA.solutions[sc][k],sc,S.R);
+  const E={A:ks.map(k=>ev("A",k)),B:ks.map(k=>ev("B",k))};
+  $("#sub-couv").textContent=`Part de la demande à moins de ${S.R} km d'un atelier (rayon réglable dans l'onglet Carte)`;
+  lineChart($("#ch-couv"),ks,[
+    {name:"Scénario A · réseau en service",color:"var(--w0)",values:E.A.map(e=>e.cov*100)},
+    {name:"Scénario B · réseau complet",color:"var(--w1)",values:E.B.map(e=>e.cov*100)}],
+    {fmtY:v=>Math.round(v)+" %",yMin:0,yMax:100,marks:[{s:0,i:M.k_reco.A-1},{s:1,i:M.k_reco.B-1}]});
+  lineChart($("#ch-dist"),ks,[
+    {name:"Scénario A · réseau en service",color:"var(--w0)",values:E.A.map(e=>e.mean)},
+    {name:"Scénario B · réseau complet",color:"var(--w1)",values:E.B.map(e=>e.mean)}],
+    {fmtY:v=>fmt(v,0),yMin:0,marks:[{s:0,i:M.k_reco.A-1},{s:1,i:M.k_reco.B-1}]});
+}
+function renderReco(){
+  let h="";
+  ["A","B"].forEach(sc=>{
+    const k=M.k_reco[sc],sites=DATA.solutions[sc][k],e=evalPlan(sites,sc,S.R);
+    h+=`<div class="h3" style="margin-top:${sc==="A"?0:14}px">Scénario ${sc} · ${esc(M.scenarios[sc])}</div>
+    <div class="note">${k} ateliers · couverture ${pct(e.cov)} à ${S.R} km · distance moyenne ${fmt(e.mean)} km · maximale ${fmt(e.max)} km</div>`;
+    sites.forEach((j,r)=>{const f=e.fac.findIndex(x=>x.type==="N"&&x.idx===j),st=e.stats[f];
+      h+=`<div class="site"><div class="rk" style="background:${WCOL[r%8]}">${r+1}</div><div><b>${esc(G[j].nom)}</b> <span class="tag">${esc(G[j].prefecture)}</span>
+      <small>dessert ${st.n} gares dont ${st.srv} en service · distance moyenne ${fmt(st.mean)} km · max ${fmt(st.max)} km</small></div></div>`;});
+  });
+  $("#reco").innerHTML=h;
+}
+function renderConstats(){
+  const regSrv=[...new Set(G.filter(g=>g.statut==="En service").map(g=>g.region))];
+  const eB=evalPlan(DATA.solutions.B[M.k_reco.B],"B",S.R),eA=evalPlan(DATA.solutions.A[M.k_reco.A],"A",S.R);
+  const sens=M.sens;
+  const li=[
+    `<b>${pct(nArret/N)} du réseau est à l'arrêt</b> : ${nServ} gares seulement sont encore exploitées, toutes en région ${regSrv.map(esc).join(", ")}.`,
+    AT.length?`${AT.length} atelier(s) recensé(s) : la couverture actuelle est de ${pct(evalPlan([],"B",S.R).cov)}.`:`<b>Aucun atelier recensé</b> : 100 % des gares sont hors de portée d'un atelier. C'est d'abord un manque d'information à combler.`,
+    `Pour entretenir le <b>réseau exploité</b> (scénario A), <b>${M.k_reco.A} ateliers</b> suffisent : ${eA.max!=null?"toutes les gares sont à moins de "+fmt(eA.max,0)+" km":""}.`,
+    `Pour <b>réhabiliter l'ensemble de l'axe</b> (scénario B), il faut <b>${M.k_reco.B} ateliers</b> : ${pct(eB.cov)} de la demande à ${S.R} km, distance moyenne ${fmt(eB.mean,0)} km.`,
+    `Au-delà de ${M.k_reco.B} ateliers, le gain de couverture est faible : ${eB.zones.length?"il reste "+eB.zones.map(z=>z.n+" gares ("+z.pref.map(esc).join(" / ")+")").join(", ")+" hors rayon.":"toutes les gares sont couvertes."}`,
+    sens?`Placer les ateliers <b>uniquement sur des gares en service</b> ferait augmenter la distance pondérée de <b>${pct(sens.surcout_service_B)}</b> en scénario B : le nord du réseau est inaccessible depuis les gares encore exploitées.`:""
+  ].filter(Boolean);
+  $("#constats").innerHTML=`<ul class="clean">${li.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+}
+
+/* ───────── CARTE ───────── */
+const lons=G.map(g=>g.lon).concat(AT.map(a=>a.lon)),lats=G.map(g=>g.lat).concat(AT.map(a=>a.lat));
+const lon0=Math.min(...lons)-.08,lon1=Math.max(...lons)+.08,lat0=Math.min(...lats)-.08,lat1=Math.max(...lats)+.08;
+const KY=110.574,KX=111.320*Math.cos((lat0+lat1)/2*Math.PI/180);
+const PX=lon=>(lon-lon0)*KX,PY=lat=>(lat1-lat)*KY;
+const WKM=(lon1-lon0)*KX,HKM=(lat1-lat0)*KY;
+let view={x:-6,y:-6,w:WKM+12,h:HKM+12};
+const home={...view};
+const svg=$("#map");
+
+function star(cx,cy,R,r){let p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:R;p.push((cx+rr*Math.cos(a)).toFixed(2)+","+(cy+rr*Math.sin(a)).toFixed(2));}return p.join(" ");}
+function marker(i,pl){
+  const g=G[i],x=PX(g.lon),y=PY(g.lat),far=pl.near[i].d>S.R&&pl.w[i]>0,st=g.statut;
+  const inz=(S.mode==="man"&&S.man.has(i)),ring=far&&pl.fac.length>=0&&S.show.zon?`<circle cx="${x}" cy="${y}" r="3.6" fill="none" stroke="var(--bad)" stroke-width="0.6" stroke-dasharray="1.2 1"/>`:"";
+  let sh;
+  if(st==="En service")sh=`<circle cx="${x}" cy="${y}" r="2.3" fill="var(--ok)" stroke="#fff" stroke-width=".5"/>`;
+  else if(st==="Abandonné")sh=`<circle cx="${x}" cy="${y}" r="1.9" fill="var(--card)" stroke="var(--aband)" stroke-width=".8"/>`;
+  else if(st==="Fermé")sh=`<polygon points="${x},${y-2.5} ${x+2.3},${y+1.8} ${x-2.3},${y+1.8}" fill="var(--warn)" stroke="#fff" stroke-width=".4"/>`;
+  else sh=`<polygon points="${x},${y-2.6} ${x+2.4},${y} ${x},${y+2.6} ${x-2.4},${y}" fill="var(--autre)" stroke="#fff" stroke-width=".4"/>`;
+  return `<g data-i="${i}" style="cursor:pointer">${ring}${sh}<circle cx="${x}" cy="${y}" r="4" fill="transparent"/></g>`;
+}
+function renderMap(){
+  const R=S.R,sites=currentSites(),pl=evalPlan(sites,S.scen,R),w=pl.w;
+  let o="";
+  // graticule
+  for(let la=Math.ceil(lat0*2)/2;la<=lat1;la+=.5)o+=`<line x1="${-50}" x2="${WKM+50}" y1="${PY(la)}" y2="${PY(la)}" stroke="var(--grid)" stroke-width=".25"/><text x="${-4}" y="${PY(la)-1}" style="font-size:3px;fill:var(--mute)" text-anchor="end">${la.toFixed(1)}°N</text>`;
+  for(let lo=Math.ceil(lon0*2)/2;lo<=lon1;lo+=.5)o+=`<line y1="${-50}" y2="${HKM+50}" x1="${PX(lo)}" x2="${PX(lo)}" stroke="var(--grid)" stroke-width=".25"/><text x="${PX(lo)+1}" y="${HKM+6}" style="font-size:3px;fill:var(--mute)">${lo.toFixed(1)}°E</text>`;
+  // zones sous-couvertes
+  if(S.show.zon)pl.zones.forEach(z=>z.m.forEach(i=>{o+=`<circle cx="${PX(G[i].lon)}" cy="${PY(G[i].lat)}" r="9" fill="var(--bad)" opacity=".13"/>`;}));
+  // rayons
+  if(S.show.ray)pl.fac.forEach((f,k)=>{o+=`<circle cx="${PX(f.lon)}" cy="${PY(f.lat)}" r="${R}" fill="${WCOL[k%8]}" fill-opacity=".07" stroke="${WCOL[k%8]}" stroke-width=".5" stroke-dasharray="2.5 1.5"/>`;});
+  // liaisons indicatives
+  if(S.show.mst)DATA.mst.forEach(([a,b])=>{o+=`<line x1="${PX(G[a].lon)}" y1="${PY(G[a].lat)}" x2="${PX(G[b].lon)}" y2="${PY(G[b].lat)}" stroke="var(--mute)" stroke-width=".5" stroke-dasharray="1 1" opacity=".7"/>`;});
+  // affectations
+  if(S.show.aff)G.forEach((g,i)=>{const n=pl.near[i];if(n.k<0||!isFinite(n.d)||!S.stat.has(g.statut))return;const f=pl.fac[n.k];
+    o+=`<line x1="${PX(g.lon)}" y1="${PY(g.lat)}" x2="${PX(f.lon)}" y2="${PY(f.lat)}" stroke="${WCOL[n.k%8]}" stroke-width=".5" opacity="${n.d>R?.35:.8}"/>`;});
+  // gares
+  G.forEach((g,i)=>{if(S.stat.has(g.statut))o+=marker(i,pl);});
+  // ateliers
+  pl.fac.forEach((f,k)=>{const x=PX(f.lon),y=PY(f.lat);
+    o+=`<polygon points="${star(x,y,5.2,2.2)}" fill="${WCOL[k%8]}" stroke="${f.type==="E"?"var(--ink)":"#fff"}" stroke-width=".8" style="pointer-events:none"/>
+    <text x="${x}" y="${y+1.1}" text-anchor="middle" style="font-size:3px;font-weight:800;fill:#fff;pointer-events:none">${k+1}</text>`;});
+  // étiquettes
+  if(S.show.lab)G.forEach(g=>{if(S.stat.has(g.statut))o+=`<text x="${PX(g.lon)+3}" y="${PY(g.lat)+1}" style="font-size:2.6px;fill:var(--ink);paint-order:stroke;stroke:var(--map);stroke-width:.7px">${esc(g.nom)}</text>`;});
+  // sélection
+  if(S.sel!=null){const g=G[S.sel];o+=`<circle cx="${PX(g.lon)}" cy="${PY(g.lat)}" r="5" fill="none" stroke="var(--acc)" stroke-width="1.1"/>`;}
+  svg.setAttribute("viewBox",`${view.x} ${view.y} ${view.w} ${view.h}`);
+  svg.innerHTML=o;
+  const m=svg.getScreenCTM();
+  if(m){const km=view.w>200?50:view.w>90?25:10;$("#scale").innerHTML=`<i style="width:${(km*m.a).toFixed(0)}px"></i>${km} km`;}
+  renderResults(pl);
+  return pl;
+}
+function renderResults(pl){
+  const sites=currentSites(),w=pl.w;
+  const demands=w.filter(x=>x>0).length;
+  let h=`<h2>Résultats du plan</h2><p class="sub">Scénario ${S.scen} · ${AT.length+sites.length} atelier(s) · rayon ${S.R} km</p>
+  <div class="mini">
+    <div><b>${pl.mean==null?"—":fmt(pl.mean)+" km"}</b><span>distance moyenne pondérée</span></div>
+    <div><b>${pl.max==null?"—":fmt(pl.max)+" km"}</b><span>gare la plus éloignée</span></div>
+    <div><b>${pct(pl.cov)}</b><span>demande couverte</span></div>
+    <div><b>${pl.far.length}/${demands}</b><span>gares hors rayon</span></div>
+  </div>`;
+  if(!pl.fac.length)h+=`<p class="note">Aucun atelier : ${S.mode==="man"?"cliquez sur des gares de la carte pour en placer.":"choisissez un nombre d'ateliers."}</p>`;
+  h+=`<div class="h3">Ateliers (existants et proposés)</div>`;
+  pl.fac.forEach((f,k)=>{const st=pl.stats[k];
+    h+=`<div class="site"><div class="rk" style="background:${WCOL[k%8]}">${k+1}</div><div><b>${esc(f.name)}</b> <span class="tag">${f.type==="E"?"existant":"proposé"}</span>
+    <small>${st.n} gares affectées${st.n?` · moy. ${fmt(st.mean)} km · max ${fmt(st.max)} km`:""}${st.srv?` · dont ${st.srv} en service`:""}</small></div></div>`;});
+  h+=`<div class="h3">Zones à couverture insuffisante</div>`;
+  if(!pl.zones.length)h+=`<p class="note">Aucune : toutes les gares concernées sont à moins de ${S.R} km d'un atelier.</p>`;
+  pl.zones.slice(0,6).forEach(z=>{h+=`<div class="zone"><b>${z.n} gare${z.n>1?"s":""}</b> · ${z.pref.map(esc).join(" / ")}${z.dmax!=null?`<br><span class="note">à ${fmt(z.dmin,0)}–${fmt(z.dmax,0)} km de l'atelier le plus proche</span>`:""}<br><span class="note">${z.m.slice(0,6).map(i=>esc(G[i].nom)).join(", ")}${z.n>6?"…":""}</span></div>`;});
+  if(pl.zones.length>6)h+=`<p class="note">… et ${pl.zones.length-6} autre(s) zone(s).</p>`;
+  // répartition des distances
+  const cl=[[0,10],[10,20],[20,30],[30,40],[40,60],[60,1e9]],rows=cl.map(([a,b],i)=>({l:b>1e8?`> ${a} km`:`${a}–${b} km`,v:G.filter((g,j)=>w[j]>0&&pl.near[j].d>=a&&pl.near[j].d<b).length,c:i<4?"var(--ok)":i===4?"var(--warn)":"var(--bad)"}));
+  if(pl.fac.length){h+=`<div class="h3">Gares selon la distance à l'atelier</div><div id="ch-hist"></div>`;}
+  if(S.sel!=null){const g=G[S.sel],n=pl.near[S.sel];
+    h+=`<div class="h3">Gare sélectionnée</div><div class="zone" style="border-color:var(--acc)"><b>${esc(g.nom)}</b> ${pill(g.statut)}<br>${esc(g.prefecture)} · ${esc(g.region)} · mise en service ${g.annee}${g.imputee?" (imputée)":""}<br>${n.k>=0&&isFinite(n.d)?`atelier le plus proche : <b>${esc(pl.fac[n.k].name)}</b> à <b>${fmt(n.d)} km</b>`:"aucun atelier"}</div>`;}
+  $("#res").innerHTML=h;
+  if(pl.fac.length)barsH($("#ch-hist"),rows);
+}
+
+/* interactions carte */
+function svgPoint(ev){const m=svg.getScreenCTM().inverse(),p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(m);}
+function zoomAt(ev,f){const p=ev?svgPoint(ev):{x:view.x+view.w/2,y:view.y+view.h/2};
+  view={x:p.x-(p.x-view.x)*f,y:p.y-(p.y-view.y)*f,w:view.w*f,h:view.h*f};renderMap();}
+svg.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e,e.deltaY<0?.8:1.25);},{passive:false});
+let drag=null;
+svg.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,moved:false,vx:view.x,vy:view.y,t:e.target.closest("[data-i]")};svg.setPointerCapture(e.pointerId);});
+svg.addEventListener("pointermove",e=>{
+  if(drag){const m=svg.getScreenCTM(),dx=(e.clientX-drag.x)/m.a,dy=(e.clientY-drag.y)/m.a;
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;
+    if(drag.moved){view.x=drag.vx-dx;view.y=drag.vy-dy;svg.setAttribute("viewBox",`${view.x} ${view.y} ${view.w} ${view.h}`);hideTip();return;}}
+  const t=e.target.closest("[data-i]");if(t)showTip(e,+t.dataset.i);else hideTip();});
+svg.addEventListener("pointerup",e=>{if(drag&&!drag.moved){const t=e.target.closest("[data-i]")||drag.t;
+    if(t){const i=+t.dataset.i;if(S.mode==="man"){S.man.has(i)?S.man.delete(i):S.man.add(i);}S.sel=i;}else{S.sel=null;}}
+  drag=null;renderMap();});
+svg.addEventListener("pointerleave",hideTip);
+$("#zin").onclick=()=>zoomAt(null,.8);$("#zout").onclick=()=>zoomAt(null,1.25);$("#zres").onclick=()=>{view={...home};renderMap();};
+function showTip(e,i){const g=G[i],pl=evalPlan(currentSites(),S.scen,S.R),n=pl.near[i],t=$("#tip");
+  t.innerHTML=`<b>${esc(g.nom)}</b> · ${esc(g.statut)}<br>${esc(g.prefecture)} · ${g.annee}<br>${n.k>=0&&isFinite(n.d)?`Atelier : ${esc(pl.fac[n.k].name)} (${fmt(n.d)} km)`:"Aucun atelier"}`;
+  t.style.display="block";t.style.left=Math.min(e.clientX+14,innerWidth-270)+"px";t.style.top=(e.clientY+14)+"px";}
+function hideTip(){$("#tip").style.display="none";}
+
+/* contrôles */
+function setSeg(id,fn){$$(id+" button").forEach(b=>b.onclick=()=>{$$(id+" button").forEach(x=>x.classList.toggle("on",x===b));fn(b.dataset.v);});}
+setSeg("#seg-scen",v=>{S.scen=v;if(S.mode==="opt"){S.k=M.k_reco[v];$("#k").value=S.k;}refresh();});
+setSeg("#seg-mode",v=>{S.mode=v;$("#k-box").style.display=v==="opt"?"":"none";$("#man-box").style.display=v==="man"?"":"none";
+  if(v==="man"&&!S.man.size)S.man=new Set(DATA.solutions[S.scen][S.k]);refresh();});
+$("#k").oninput=e=>{S.k=+e.target.value;refresh();};
+$("#r").oninput=e=>{S.R=+e.target.value;refresh(true);};
+$("#load-opt").onclick=()=>{S.man=new Set(DATA.solutions[S.scen][S.k]);refresh();};
+$("#clear-man").onclick=()=>{S.man=new Set();refresh();};
+[["o-ray","ray"],["o-aff","aff"],["o-zon","zon"],["o-lab","lab"],["o-mst","mst"]].forEach(([id,k])=>$("#"+id).onchange=e=>{S.show[k]=e.target.checked;renderMap();});
+$("#f-stat").innerHTML=M.statuts.filter(s=>G.some(g=>g.statut===s)).map(s=>`<label class="chk"><input type="checkbox" data-s="${esc(s)}" checked> <span class="pill ${STAT[s].cls}">${esc(s)}</span></label>`).join("");
+$$("#f-stat input").forEach(c=>c.onchange=()=>{c.checked?S.stat.add(c.dataset.s):S.stat.delete(c.dataset.s);renderMap();});
+$("#legend").innerHTML=`<span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--ok)"/></svg> En service</span>
+<span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="none" stroke="var(--aband)" stroke-width="1.6"/></svg> Abandonnée</span>
+<span><svg width="12" height="12"><polygon points="6,1 11,10 1,10" fill="var(--warn)"/></svg> Fermée</span>
+<span><svg width="12" height="12"><polygon points="6,0 12,6 6,12 0,6" fill="var(--autre)"/></svg> Autre</span>
+<span><svg width="14" height="14"><polygon points="${star(7,7.4,7,3)}" fill="var(--bad)"/></svg> Atelier</span>
+<span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--bad)" stroke-dasharray="2 1.5"/></svg> Hors rayon</span>`;
+
+function refresh(curves){
+  $("#k-val").textContent=S.k;$("#r-val").textContent=S.R+" km";
+  $("#scen-note").textContent=S.scen==="A"?"Seules les gares en service génèrent de la demande de maintenance.":"Toutes les gares comptent ; poids : service 3 · fermée/autre 1,5 · abandonnée 1.";
+  renderMap();
+  if(curves||S.tab==="synthese")renderSynthese();
+  if(S.tab==="gares")renderTable();
+}
+
+/* ───────── GARES ───────── */
+M.statuts.filter(s=>G.some(g=>g.statut===s)).forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;$("#f-st").appendChild(o);});
+function tableRows(){
+  const pl=evalPlan(DATA.solutions.B[M.k_reco.B],"B",S.R),pr=prioArr(pl);
+  return G.map((g,i)=>({i,id:g.id,nom:g.nom,pref:g.prefecture,reg:g.region,st:g.statut,an:g.annee,age:g.age,
+    at:pl.near[i].k>=0&&isFinite(pl.near[i].d)?pl.fac[pl.near[i].k].name:"—",d:isFinite(pl.near[i].d)?pl.near[i].d:null,
+    cov:pl.near[i].d<=S.R,prio:pr[i],jours:g.jours,san:g.sanitaires}));
+}
+function prioArr(pl){
+  const ds=pl.near.map(n=>n.d),mx=Math.max(...ds.filter(isFinite),1e-9),ma=Math.max(...G.map(g=>g.age));
+  const P=M.poids_prio;return G.map((g,i)=>100*(P.distance*Math.min((isFinite(ds[i])?ds[i]:mx)/mx,1)+P.statut*M.score_statut[g.statut]+P.anciennete*g.age/ma));
+}
+function renderTable(){
+  let rows=tableRows();
+  const q=S.q.toLowerCase();
+  if(q)rows=rows.filter(r=>(r.nom+" "+r.pref+" "+r.reg+" "+r.st+" "+r.id).toLowerCase().includes(q));
+  if(S.fst)rows=rows.filter(r=>r.st===S.fst);
+  const k=S.sortKey,dir=S.sortDir;
+  rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null)return 1;if(y==null)return -1;return (typeof x==="string"?x.localeCompare(y,"fr"):x-y)*dir;});
+  const cols=[["id","ID"],["nom","Gare"],["pref","Préfecture"],["reg","Région"],["st","Statut"],["an","Année","n"],["at","Atelier le plus proche"],["d","Distance (km)","n"],["cov","Couverte"],["prio","Priorité (0-100)","n"]];
+  $("#tbl").innerHTML=`<thead><tr>${cols.map(([c,l,n])=>`<th class="s ${n||""}" data-k="${c}">${l}${S.sortKey===c?(S.sortDir>0?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr data-i="${r.i}">
+    <td>${r.id}</td><td><b>${esc(r.nom)}</b></td><td>${esc(r.pref)}</td><td>${esc(r.reg)}</td><td>${pill(r.st)}</td><td class="n">${r.an}</td>
+    <td>${esc(r.at)}</td><td class="n">${fmt(r.d)}</td><td>${r.cov?"✓":"<span style='color:var(--bad)'>✗</span>"}</td>
+    <td class="n"><div style="display:flex;gap:8px;align-items:center;justify-content:flex-end"><span>${fmt(r.prio,0)}</span><div class="bar" style="width:70px"><b style="width:${r.prio}%"></b></div></div></td></tr>`).join("")}</tbody>`;
+  $$("#tbl th.s").forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(S.sortKey===k)S.sortDir*=-1;else{S.sortKey=k;S.sortDir=(k==="prio"||k==="d")?-1:1;}renderTable();});
+  $$("#tbl tbody tr").forEach(tr=>tr.onclick=()=>{S.sel=+tr.dataset.i;setTab("carte");});
+  $("#tbl-note").innerHTML=`${rows.length} gare(s) · plan de référence : scénario B, ${M.k_reco.B} ateliers, rayon ${S.R} km. <b>Indice de priorité</b> = ${Math.round(M.poids_prio.distance*100)} % distance à l'atelier + ${Math.round(M.poids_prio.statut*100)} % statut d'exploitation + ${Math.round(M.poids_prio.anciennete*100)} % ancienneté (heuristique transparente, non calibrée). Cliquez sur une ligne pour la localiser.`;
+  S.rows=rows;
+}
+$("#q").oninput=e=>{S.q=e.target.value;renderTable();};
+$("#f-st").onchange=e=>{S.fst=e.target.value;renderTable();};
+$("#csv").onclick=()=>{const r=S.rows||tableRows(),head=["id","gare","prefecture","region","statut","annee","atelier_proche","distance_km","couverte","priorite"];
+  const lines=[head.join(";")].concat(r.map(x=>[x.id,x.nom,x.pref,x.reg,x.st,x.an,x.at,x.d==null?"":x.d.toFixed(2),x.cov?"oui":"non",x.prio.toFixed(1)].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"}));a.download="gares_priorites.csv";document.body.appendChild(a);a.click();a.remove();};
+
+/* ───────── MÉTHODE ───────── */
+function renderMethode(){
+  const Q=DATA.qualite,sens=M.sens;
+  let h=`<div class="grid two"><div class="card"><h2>Fichiers fournis</h2><p class="sub">Identification automatique par le code</p>
+  <table><thead><tr><th>Fichier</th><th>Nature</th><th class="n">Lignes</th><th class="n">Colonnes</th></tr></thead><tbody>${Q.fichiers.map(f=>`<tr><td>${esc(f.nom)}</td><td>${esc(f.nature)}</td><td class="n">${f.lignes}</td><td class="n">${f.colonnes}</td></tr>`).join("")}</tbody></table>
+  <p class="note" style="margin-top:10px">Le dictionnaire des ateliers décrit ${Q.champs_ateliers} champs (dont la géométrie) mais le fichier ne contient <b>aucun enregistrement</b> : les ateliers ne peuvent pas être localisés.</p></div>
+  <div class="card"><h2>Qualité des données — avant / après nettoyage</h2><p class="sub">${Q.n_brut} lignes brutes → ${Q.n_propre} gares uniques</p>
+  <table><thead><tr><th>Champ</th><th class="n">Manquants avant</th><th class="n">après</th><th>Traitement</th></tr></thead><tbody>${Q.manquants.map(m=>`<tr><td><code>${esc(m.champ)}</code></td><td class="n">${m.avant}</td><td class="n">${m.apres}</td><td>${esc(m.traitement)}</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="grid two" style="margin-top:16px"><div class="card"><h2>Journal de nettoyage</h2><ul class="clean">${Q.journal.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+  <div class="card"><h2>Méthode</h2><ul class="clean">
+  <li><b>Distances</b> : formule de haversine (vol d'oiseau, km) entre toutes les gares et les ateliers.</li>
+  <li><b>Localisation optimale</b> : problème de <i>p-médiane</i> résolu exactement (programmation linéaire en nombres entiers, solveur HiGHS) : choisir k gares-candidates minimisant Σ poids × distance à l'atelier le plus proche. Les ateliers existants éventuels sont des sites fixes.</li>
+  <li><b>Scénario A</b> : seule la demande des gares en service compte. <b>Scénario B</b> : toutes les gares, pondérées (service ${M.poids_statut["En service"]}, fermée/autre ${M.poids_statut["Fermé"]}, abandonnée ${M.poids_statut["Abandonné"]}).</li>
+  <li><b>Nombre recommandé</b> : plus petit k couvrant ≥ ${pct(M.seuil)} de la demande dans le rayon d'intervention (${M.rayon} km par défaut).</li>
+  <li><b>Zones sous-couvertes</b> : gares hors rayon regroupées par chaînage simple (≤ ${M.seuil_zone} km).</li>
+  <li><b>Ordre de mise en service</b> : ajout successif du site réduisant le plus la distance pondérée.</li></ul></div></div>
+  <div class="grid two" style="margin-top:16px"><div class="card"><h2>Robustesse du plan (scénario B, ${sens.k_ref} ateliers)</h2><p class="sub">Poids accordé aux gares en service</p>
+  <table><thead><tr><th class="n">Poids</th><th>Sites retenus</th><th class="n">Regret</th></tr></thead><tbody>${sens.poids.map(p=>`<tr><td class="n">${p.poids}</td><td>${p.sites.map(esc).join(", ")}</td><td class="n">${pct(p.regret,1)}</td></tr>`).join("")}</tbody></table>
+  <p class="note" style="margin-top:8px">Regret = surcoût du plan par rapport au plan optimal quand les poids de référence (3) sont les bons.</p></div>
+  <div class="card"><h2>Limites et hypothèses</h2><ul class="clean">
+  <li>Aucun atelier n'est recensé : les propositions sont des implantations <b>« table rase »</b>, à confronter à l'existant.</li>
+  <li>Distances à vol d'oiseau : les distances par voie ferrée sont plus longues.</li>
+  <li>Sites candidats = gares existantes (emprises ferroviaires) ; d'autres terrains ne sont pas évalués.</li>
+  <li>Rayon d'intervention, poids et indice de priorité sont des <b>hypothèses</b> réglables à valider avec l'exploitant.</li>
+  <li>Aucune donnée de trafic, d'état des voies ou du matériel roulant dans les fichiers fournis.</li>
+  <li>Les liaisons « indicatives » (arbre couvrant minimal) ne représentent pas le tracé réel des voies.</li></ul></div></div>`;
+  $("#methode").innerHTML=h;
+}
+
+/* ───────── onglets ───────── */
+function setTab(t){S.tab=t;$$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+  $$(".tab").forEach(s=>s.classList.toggle("on",s.id==="tab-"+t));
+  if(t==="carte")requestAnimationFrame(()=>renderMap());
+  if(t==="gares")renderTable();
+  if(t==="synthese")renderSynthese();}
+$$("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+
+$("#k").max=KMAX;$("#k").value=S.k;
+refresh();renderMethode();
+window.addEventListener("resize",()=>{if(S.tab==="carte")renderMap();});
+})();
+</script>
+</body>
+</html>
